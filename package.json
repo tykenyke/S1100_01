@@ -1,0 +1,8 @@
+{
+  "name": "s1100-01",
+  "private": true,
+  "workspaces": ["faucet-10s"],
+  "scripts": {
+    "dev": "npm run dev --workspace faucet-10s --"
+  }
+}

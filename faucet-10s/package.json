@@ -1,0 +1,12 @@
+{
+  "name": "faucet-10s",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.config.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "vite": "8.4.0"
+  }
+}
