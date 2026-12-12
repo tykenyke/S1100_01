@@ -7,11 +7,13 @@ export function serialSupported() {
 }
 
 function decodeState(fields) {
-  if (fields.length !== 9 || !fields.slice(2).every(value => /^\d{1,10}$/.test(value))) return null;
-  const [request, open, detected, delaySeconds, activeSeconds, remainingMs, openMs] = fields.slice(2).map(Number);
+  if (![9, 10].includes(fields.length) || !fields.slice(2).every(value => /^\d{1,10}$/.test(value))) return null;
+  const [request, open, detected, delaySeconds, activeSeconds, remainingMs, openMs, countdownPending = 0] = fields.slice(2).map(Number);
   if (open > 1 || detected > 1 || delaySeconds < 1 || delaySeconds > 60 ||
+      countdownPending > 1 || (countdownPending && (!open || !detected)) ||
       activeSeconds < 1 || activeSeconds > 60 || remainingMs > activeSeconds * 1000) return null;
-  return { request, state: { open: !!open, detected: !!detected, delaySeconds, activeSeconds, remainingMs, openMs } };
+  return { request, state: { open: !!open, detected: !!detected, delaySeconds, activeSeconds, remainingMs, openMs,
+    countdownPending: !!countdownPending } };
 }
 
 export function createDevice({ onState, onCycle, onDisconnect } = {}) {
@@ -22,7 +24,7 @@ export function createDevice({ onState, onCycle, onDisconnect } = {}) {
     if (session.closing || session !== current) return;
     const fields = line.trim().split(/ +/);
     if (!session.ready && fields[0] === "F10/1" && fields[1] === "S") {
-      void shutDown(session, "이전 버전의 수도꼭지 스케치가 설치되어 있습니다. 이 창에서 50cm 감지용 스케치를 내려받아 보드에 업로드하세요.");
+      void shutDown(session, "이전 버전의 수도꼭지 스케치가 설치되어 있습니다. 이 창에서 초음파 감지용 스케치를 내려받아 보드에 업로드하세요.");
       return;
     }
     if (fields[0] !== PREFIX) return;

@@ -56,10 +56,12 @@ function describe(id, state, now) {
   if (state.device) {
     const device = state.device;
     const reading = device.reading;
-    const remainingMs = reading.open && !reading.detected
+    const countdownPending = reading.countdownPending === true;
+    const remainingMs = reading.open && (!reading.detected || countdownPending)
       ? Math.max(0, reading.remainingMs - Math.max(0, now - device.seenAt)) : reading.remainingMs;
     return { ...unit, source: 'device', open: reading.open, detected: reading.detected,
-      openedAt: device.openedAt, activeSeconds: reading.activeSeconds, remainingMs, deviceDelaySeconds: reading.delaySeconds };
+      openedAt: device.openedAt, activeSeconds: reading.activeSeconds, remainingMs, countdownPending,
+      deviceDelaySeconds: reading.delaySeconds };
   }
   const open = state.openedAt !== null;
   const activeSeconds = open ? state.activeSeconds : state.delaySeconds;
@@ -119,6 +121,8 @@ function presence(input) {
 
 function validReading(state) {
   return state && typeof state.open === 'boolean' && typeof state.detected === 'boolean' &&
+    (state.countdownPending === undefined || state.countdownPending === false ||
+      (state.countdownPending === true && state.open && state.detected)) &&
     numberInRange(state.delaySeconds, 1, 60) && numberInRange(state.activeSeconds, 1, 60) &&
     numberInRange(state.remainingMs, 0, state.activeSeconds * 1000) && numberInRange(state.openMs, 0, 0xffffffff);
 }
@@ -144,9 +148,9 @@ function deviceAction(input) {
     const reading = input.state;
     requireValue(validReading(reading), 400, '장치 상태 값을 확인하세요.');
     if (action === 'claim' && !state.device) closeSimulation(state, now, 'manual', events);
-    const {open, detected, delaySeconds, activeSeconds, remainingMs, openMs} = reading;
+    const {open, detected, delaySeconds, activeSeconds, remainingMs, openMs, countdownPending = false} = reading;
     state.device = { lease, seenAt: now, openedAt: open ? now - openMs : null,
-      reading: {open, detected, delaySeconds, activeSeconds, remainingMs, openMs} };
+      reading: {open, detected, delaySeconds, activeSeconds, remainingMs, openMs, countdownPending} };
   };
 }
 

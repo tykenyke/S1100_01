@@ -30,5 +30,8 @@ export function publicFiles(root) {
     }
   }
   visit(root, '');
+  const sketch = path.resolve(root, '../firmware/makeware_faucet/makeware_faucet.ino');
+  files.set('/device/makeware_faucet/makeware_faucet.ino', sketch);
+  files.set('/device/faucet/faucet.ino', sketch);
   return files;
 }

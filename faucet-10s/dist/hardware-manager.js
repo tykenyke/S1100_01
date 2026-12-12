@@ -60,7 +60,10 @@ export function createHardwareManager({ request, notify, changed }) {
         const previous = unit.state;
         unit.state = state;
         if (!previous || previous.open !== state.open || previous.detected !== state.detected ||
-            previous.delaySeconds !== state.delaySeconds) unit.dirty = true;
+            previous.countdownPending !== state.countdownPending || previous.delaySeconds !== state.delaySeconds) {
+          unit.dirty = true;
+          void publish(unit);
+        }
       },
       onCycle(cycle) { unit.cycles.push(cycle); },
       onDisconnect(message) {

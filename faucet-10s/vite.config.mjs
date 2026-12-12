@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleApi } from './server/api.mjs';
 import { openLocalDatabase } from './server/local-db.mjs';
-import { publicFiles } from './scripts/public-files.mjs';
+import { mediaTypes, publicFiles } from './scripts/public-files.mjs';
 
 const project = fileURLToPath(new URL('.', import.meta.url));
 const root = path.join(project, 'dist');
@@ -67,9 +67,18 @@ export default defineConfig({
       server.middlewares.use(async (req, res, next) => {
         try {
           const url = new URL(req.url, 'http://' + req.headers.host);
+          const file = files.get(url.pathname);
           if (url.pathname.startsWith('/api/')) {
             await localApi(req, res, url, env);
-          } else if (url.pathname === '/' || files.has(url.pathname) ||
+          } else if (file && path.extname(file) === '.ino') {
+            if (req.method !== 'GET' && req.method !== 'HEAD') {
+              res.writeHead(405, {Allow: 'GET, HEAD'}).end();
+              return;
+            }
+            const bytes = readFileSync(file);
+            res.writeHead(200, {'Content-Type': mediaTypes['.ino'], 'Content-Length': bytes.length, 'Cache-Control': 'no-cache'});
+            res.end(req.method === 'HEAD' ? undefined : bytes);
+          } else if (url.pathname === '/' || file ||
                      url.pathname === '/@vite/client' || url.pathname === '/@vite/env') {
             next();
           } else {

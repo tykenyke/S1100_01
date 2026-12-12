@@ -180,10 +180,11 @@ function renderCards() {
     source.dataset.device = String(usb);
     setText(source, usb ? 'USB 모형' : '시뮬레이션');
     setText(card.querySelector('.state-text'), phase === 'closed' ? '잠김' : phase === 'flowing' ? '물 흐름' : '잠금 대기');
-    const label = phase === 'counting' ? '자동 잠금까지' : phase === 'flowing' ? '센서 감지' : '미감지 후 잠금';
+    const label = unit.countdownPending ? '자동 잠금까지 · 미감지 확인 중' :
+      phase === 'counting' ? '자동 잠금까지' : phase === 'flowing' ? '센서 감지' : '미감지 후 잠금';
     setText(card.querySelector('.reading-label'), label);
-    if (phase !== 'counting') {
-      setText(card.querySelector('.reading-value'), phase === 'flowing' ? '50cm 이내' : unit.delaySeconds + '초');
+    if (phase !== 'counting' && !unit.countdownPending) {
+      setText(card.querySelector('.reading-value'), phase === 'flowing' ? '약 15cm 이내' : unit.delaySeconds + '초');
     }
     const btn = card.querySelector('.presence');
     const canManuallyOperate = usb && owned && principal;
@@ -215,7 +216,7 @@ function renderTimers() {
   if (!state || byId('connection-dot').dataset.live !== 'true') return;
   const since = performance.now() - lastUpdateAt;
   for (const unit of state.faucets) {
-    if (!unit.open || unit.detected) continue;
+    if (!unit.open || (unit.detected && !unit.countdownPending)) continue;
     const left = Math.max(0, Math.ceil((unit.remainingMs - since) / 1000));
     setText(cards.get(unit.id).querySelector('.reading-value'), left + '초');
   }
@@ -414,6 +415,12 @@ function updateNav() {
 window.addEventListener('scroll', updateNav, {passive:true});
 window.addEventListener('pageshow', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
-setInterval(refresh, 1600);
+let lastPollAt = performance.now();
+setInterval(() => {
+  const connectedBoard = state?.faucets.some(unit => unit.source === 'device');
+  if (!connectedBoard && performance.now() - lastPollAt < 1600) return;
+  lastPollAt = performance.now();
+  void refresh();
+}, 250);
 setInterval(renderTimers, 250);
 void refresh();
